@@ -1,0 +1,60 @@
+// prisma/schema.prisma
+
+// 1️⃣ Datasource
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// 2️⃣ Generator
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 3️⃣ Models
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  password     String
+  wallets      Wallet[]
+  portfolios   Portfolio[]
+  transactions Transaction[]
+}
+
+model Wallet {
+  id      String @id @default(cuid())
+  address String 
+  user    User   @relation(fields: [userId], references: [id])
+  userId  String
+
+  @@unique([userId, address])
+}
+
+model Portfolio {
+  id           String        @id @default(cuid())
+  token        String
+  tokenAddress String 
+  property     String
+  amount       Float
+  price        Float
+  value        Float
+  user         User          @relation(fields: [userId], references: [id])
+  userId       String
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String    @id @default(cuid())
+  type        String
+  amount      Float
+  txHash      String
+  status      String    @default("pending") // NEW: track blockchain confirmation
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
+  portfolioId String
+}
+
