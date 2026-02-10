@@ -1,11 +1,13 @@
 // backend/src/controllers.ts
 import { Request, Response, NextFunction } from "express";
-import { prisma } from "./db";
-import * as bcrypt from "bcryptjs";
+import  prisma  from "./db";
+import { hash, compare } from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
+
+console.log("PRISMA OBJECT 👉", prisma);
 /* =========================
    AUTH MIDDLEWARE
 ========================= */
@@ -36,7 +38,7 @@ export const signup = async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Email and password required" });
 
     email = email.toLowerCase().trim();
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const hashedPassword = await hash(password, 12);
 
     const user = await prisma.user.create({
       data: { email, password: hashedPassword },
@@ -74,10 +76,10 @@ export const login = async (req: Request, res: Response) => {
 
     if (!user) return res.status(401).json({ error: "Invalid credentials" });
 
-    const valid = await bcrypt.compare(password, user.password);
+    const valid = await compare(password, user.password);
     if (!valid) return res.status(401).json({ error: "Invalid credentials" });
 
-    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "1d" });
+    const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" });
 
     return res.json({
       token,

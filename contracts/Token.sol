@@ -23,7 +23,7 @@ contract Token is ERC20, AccessControl {
     }
 
     /* ========== COMPLIANCE FUNCTIONS ========== */
-    function whitelist(address user) external  {
+    function whitelist(address user) external onlyRole(COMPLIANCE_ROLE) {
         whitelisted[user] = true;
         emit Whitelisted(user, true);
     }
@@ -34,7 +34,7 @@ contract Token is ERC20, AccessControl {
     }
 
     /* ========== TOKEN LOGIC ========== */
-    function mint(address to, uint256 amount) external  {
+    function mint(address to, uint256 amount) external onlyRole(COMPLIANCE_ROLE) {
 
         require(whitelisted[to], "PropertyToken: recipient not whitelisted");
         _mint(to, amount);

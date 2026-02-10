@@ -18,3 +18,6 @@ node_modules
 ignition/deployments/chain-31337
 
 /src/generated/prisma
+# Prisma / SQLite
+*.db
+backend/prisma/*.db
