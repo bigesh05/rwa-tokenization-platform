@@ -23,7 +23,7 @@ model User {
 
 model Wallet {
   id      String @id @default(cuid())
-  address String
+  address String 
   user    User   @relation(fields: [userId], references: [id])
   userId  String
 
@@ -31,7 +31,7 @@ model Wallet {
 }
 
 model Portfolio {
-  id           String        @id @default(cuid())
+  id           String   @id @default(cuid())
   token        String?
   tokenAddress String
   property     String?
@@ -39,21 +39,24 @@ model Portfolio {
   price        Float?
   value        Float?
   userId       String
+  user         User     @relation(fields: [userId], references: [id])  // ✅ add this
   transactions Transaction[]
-  user         User          @relation(fields: [userId], references: [id])
 }
 
-model Transaction {
-  id        String   @id @default(cuid())
-  type      String
-  amount    Float
-  txHash    String   @unique
-  status    String   @default("pending") // NEW: track blockchain confirmation
-  createdAt DateTime @default(now())
 
-  user   User   @relation(fields: [userId], references: [id])
-  userId String
+
+model Transaction {
+  id          String    @id @default(cuid())
+  type        String
+  amount      Float
+  txHash      String    @unique
+  status      String    @default("pending") // NEW: track blockchain confirmation
+  createdAt   DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
 
   portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
   portfolioId String
 }
+
