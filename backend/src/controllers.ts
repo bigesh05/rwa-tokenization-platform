@@ -229,25 +229,22 @@ export const registerProperty = async (req: Request, res: Response) => {
 ========================= */
 export const onchainBuy = async (req: Request, res: Response) => {
   try {
-    const { txHash, tokenAddress, amount, price } = req.body;
+    const { txHash, tokenAddress, token, property, amount, price } = req.body;
     const userId = (req as any).user?.id;
 
+    console.log("Buying:", token, tokenAddress);
+
+
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
-    if (!txHash || !tokenAddress || !amount || !price)
-      return res.status(400).json({ error: "txHash, tokenAddress, amount, price are required" });
+    if (!txHash || !tokenAddress || !amount || !price || !token || !property) {
+      return res.status(400).json({ error: "txHash, tokenAddress, token, property, amount, price are required" });
+    }
 
-    // Map dummy properties by tokenAddress
-    const dummyProperties = [
-      { name: "London Commercial Tower", token: "LCOMM", tokenAddress: "0xTOKEN1" },
-      { name: "Dubai Marina Apartment", token: "DMAPT", tokenAddress: "0xTOKEN2" },
-      { name: "New York Times Square Office", token: "NYTSQ", tokenAddress: "0xTOKEN3" },
-    ];
-
-    const property = dummyProperties.find((p) => p.tokenAddress === tokenAddress);
-
+    // Check if transaction already exists
     const existingTx = await prisma.transaction.findUnique({ where: { txHash } });
     if (existingTx) return res.status(409).json({ error: "Transaction already recorded" });
 
+    // Find or create portfolio entry for this token/property
     let portfolio = await prisma.portfolio.findFirst({ where: { userId, tokenAddress } });
 
     if (!portfolio) {
@@ -255,8 +252,8 @@ export const onchainBuy = async (req: Request, res: Response) => {
         data: {
           userId,
           tokenAddress,
-          token: property?.token || "UNKNOWN",
-          property: property?.name || "UNKNOWN",
+          token,
+          property,
           amount: Number(amount),
           price: Number(price),
           value: Number(amount) * Number(price),
@@ -269,12 +266,13 @@ export const onchainBuy = async (req: Request, res: Response) => {
           amount: portfolio.amount + Number(amount),
           price: Number(price),
           value: (portfolio.amount + Number(amount)) * Number(price),
-          token: property?.token || portfolio.token,
-          property: property?.name || portfolio.property,
+          token,       // update to latest token name just in case
+          property,    // update to latest property name just in case
         },
       });
     }
 
+    // Record the transaction
     const transaction = await prisma.transaction.create({
       data: {
         type: "Buy",
