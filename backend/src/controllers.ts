@@ -7,25 +7,34 @@ import * as jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.JWT_SECRET || "supersecret";
 
 
-console.log("PRISMA OBJECT 👉", prisma);
 /* =========================
    AUTH MIDDLEWARE
 ========================= */
 export const authenticate = (req: Request, res: Response, next: NextFunction) => {
   const header = req.headers.authorization;
+  console.log("AUTH HEADER 👉", header);
+
   if (!header) return res.status(401).json({ error: "Unauthorized" });
 
   const token = header.split(" ")[1];
+  console.log("TOKEN 👉", token);
+
   if (!token) return res.status(401).json({ error: "Unauthorized" });
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    console.log("DECODED 👉", decoded);
+
     (req as any).user = { id: decoded.userId };
+    console.log("REQ.USER SET 👉", (req as any).user);
+
     next();
-  } catch {
+  } catch (err) {
+    console.log("JWT ERROR 👉", err);
     return res.status(401).json({ error: "Invalid token" });
   }
 };
+
 
 /* =========================
    SIGNUP
@@ -220,12 +229,21 @@ export const registerProperty = async (req: Request, res: Response) => {
 ========================= */
 export const onchainBuy = async (req: Request, res: Response) => {
   try {
-    const { txHash, tokenAddress, amount } = req.body;
+    const { txHash, tokenAddress, amount, price } = req.body;
     const userId = (req as any).user?.id;
 
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
-    if (!txHash || !tokenAddress || !amount)
-      return res.status(400).json({ error: "txHash, tokenAddress, amount are required" });
+    if (!txHash || !tokenAddress || !amount || !price)
+      return res.status(400).json({ error: "txHash, tokenAddress, amount, price are required" });
+
+    // Map dummy properties by tokenAddress
+    const dummyProperties = [
+      { name: "London Commercial Tower", token: "LCOMM", tokenAddress: "0xTOKEN1" },
+      { name: "Dubai Marina Apartment", token: "DMAPT", tokenAddress: "0xTOKEN2" },
+      { name: "New York Times Square Office", token: "NYTSQ", tokenAddress: "0xTOKEN3" },
+    ];
+
+    const property = dummyProperties.find((p) => p.tokenAddress === tokenAddress);
 
     const existingTx = await prisma.transaction.findUnique({ where: { txHash } });
     if (existingTx) return res.status(409).json({ error: "Transaction already recorded" });
@@ -234,12 +252,26 @@ export const onchainBuy = async (req: Request, res: Response) => {
 
     if (!portfolio) {
       portfolio = await prisma.portfolio.create({
-        data: { userId, tokenAddress, amount: Number(amount), value: 0, price: 0 },
+        data: {
+          userId,
+          tokenAddress,
+          token: property?.token || "UNKNOWN",
+          property: property?.name || "UNKNOWN",
+          amount: Number(amount),
+          price: Number(price),
+          value: Number(amount) * Number(price),
+        },
       });
     } else {
       portfolio = await prisma.portfolio.update({
         where: { id: portfolio.id },
-        data: { amount: portfolio.amount + Number(amount) },
+        data: {
+          amount: portfolio.amount + Number(amount),
+          price: Number(price),
+          value: (portfolio.amount + Number(amount)) * Number(price),
+          token: property?.token || portfolio.token,
+          property: property?.name || portfolio.property,
+        },
       });
     }
 
