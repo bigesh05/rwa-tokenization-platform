@@ -41,6 +41,7 @@ model Portfolio {
   userId       String
   user         User     @relation(fields: [userId], references: [id])  // ✅ add this
   transactions Transaction[]
+  @@unique ([userId, tokenAddress])
 }
 
 
