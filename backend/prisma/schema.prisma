@@ -51,7 +51,7 @@ model Transaction {
   type        String
   amount      Float
   txHash      String    @unique
-  status      String    @default("pending") // NEW: track blockchain confirmation
+  status      String    @default("pending")
   createdAt   DateTime  @default(now())
 
   user        User      @relation(fields: [userId], references: [id])
@@ -59,5 +59,25 @@ model Transaction {
 
   portfolio   Portfolio @relation(fields: [portfolioId], references: [id])
   portfolioId String
+
+  property    Property  @relation(fields: [propertyId], references: [id])
+  propertyId  String
 }
 
+
+model Property {
+  id              String   @id @default(uuid())
+  title           String
+  description     String
+  location        String
+  valuation       Float
+  totalTokens     Int
+  tokenPrice      Float
+  tokenAddress    String?
+  ownerAddress    String
+  txHash          String?
+  status          String   @default("PENDING")
+  createdAt       DateTime @default(now())
+
+  transactions    Transaction[]
+}
